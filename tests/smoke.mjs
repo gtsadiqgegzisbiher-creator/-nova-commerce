@@ -3,8 +3,8 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 
 const html = readFileSync('index.html', 'utf8');
-const migration = readFileSync('supabase/migrations/20261223000000_nova_commerce_backend.sql', 'utf8');
-const permissionsMigration = readFileSync('supabase/migrations/20261223000100_tighten_seller_payout_permissions.sql', 'utf8');
+const migration = readFileSync('supabase/migrations/20261223113525_nova_commerce_backend.sql', 'utf8');
+const permissionsMigration = readFileSync('supabase/migrations/20261223113607_tighten_seller_payout_permissions.sql', 'utf8');
 
 const scripts = [];
 let cursor = 0;
