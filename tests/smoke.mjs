@@ -5,16 +5,25 @@ import assert from 'node:assert/strict';
 const html = readFileSync('index.html', 'utf8');
 const migration = readFileSync('supabase/migrations/20261223000000_nova_commerce_backend.sql', 'utf8');
 
-const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
-  .map(match => match[1])
-  .filter(source => source.trim().length > 0);
+const scripts = [];
+let cursor = 0;
+while (true) {
+  const start = html.indexOf('<script', cursor);
+  if (start < 0) break;
+  const openEnd = html.indexOf('>', start);
+  const close = html.indexOf('</script>', openEnd);
+  if (openEnd < 0 || close < 0) break;
+  const source = html.slice(openEnd + 1, close);
+  if (source.trim()) scripts.push(source);
+  cursor = close + 9;
+}
 assert.ok(scripts.length >= 1, 'Expected an inline application script');
 for (const [index, source] of scripts.entries()) {
-  new vm.Script(source, { filename: `inline-script-${index}.js` });
+  new vm.Script(source, { filename: 'inline-script-' + index + '.js' });
 }
 
 for (const id of ['productGrid', 'cartModal', 'regEmail', 'loginEmail', 'supportSubject', 'supportMessage']) {
-  assert.ok(html.includes(`id="${id}"`), `Missing required UI element: ${id}`);
+  assert.ok(html.includes('id="' + id + '"'), 'Missing required UI element: ' + id);
 }
 assert.ok(html.includes('sb_publishable_'), 'Frontend should use a publishable Supabase key');
 assert.ok(!html.includes('service_role'), 'Never expose a service-role key in the frontend');
@@ -22,7 +31,7 @@ assert.ok(!html.includes('admin@nova.test') && !html.includes('nova123'), 'Demo 
 assert.ok(!html.includes('nova_users'), 'Plaintext browser account storage must not remain');
 
 for (const table of ['profiles','categories','products','carts','cart_items','orders','order_items','wishlists','reviews','support_tickets','seller_payouts']) {
-  assert.ok(migration.includes(`alter table public.${table} enable row level security`), `RLS missing for ${table}`);
+  assert.ok(migration.includes('alter table public.' + table + ' enable row level security'), 'RLS missing for ' + table);
 }
 assert.ok(migration.includes('create or replace function public.checkout_cart()'), 'Missing server-side checkout function');
 assert.ok(migration.includes('revoke all on function public.checkout_cart() from public,anon'), 'Checkout RPC should not be public');
